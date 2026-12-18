@@ -12,7 +12,6 @@ if G.ValentineUI and G.ValentineUI.Destroy then
 	pcall(function() G.ValentineUI.Destroy() end)
 end
 
--- 팔레트 & 레이아웃 상수
 local C_BLACK = Color3.fromRGB(0, 0, 0)
 local C_PANEL = Color3.fromRGB(28, 28, 30)
 local C_BTN_HI = Color3.fromRGB(62, 62, 66)
@@ -27,7 +26,7 @@ local C_GRAY = Color3.fromRGB(142, 142, 148)
 local C_ONLINE = Color3.fromRGB(74, 222, 128)
 
 local DOCK_TRANSPARENCY = 0
-local BAR_H = math.round(30 * 1.15) -- 35
+local BAR_H = math.round(30 * 1.15)
 local MENU_GAP = 4
 local NOTCH_RADIUS = 16
 local TOP_ACTION_H = 36
@@ -67,7 +66,7 @@ end
 
 local function getMenuHeight()
 	local vp = getViewport()
-	return math.clamp(vp.Y - (BAR_H + MENU_GAP + 14), 220, 440)
+	return math.clamp(vp.Y - (BAR_H + MENU_GAP + 74), 220, 440)
 end
 
 local function styleText(inst, color)
@@ -199,7 +198,8 @@ menuWindow.Visible = false
 menuWindow.ZIndex = 2
 menuWindow.Parent = menuGui
 Instance.new("UICorner", menuWindow).CornerRadius = UDim.new(0, NOTCH_RADIUS)
-addBorder(menuWindow, C_BORDER, 0.45)
+local menuStroke = addBorder(menuWindow, C_BORDER, 0.45)
+menuStroke.Enabled = false
 
 local menuBody = Instance.new("Frame")
 menuBody.Name = "MenuBody"
@@ -807,11 +807,11 @@ dmEmptyLbl.Visible = false
 dmEmptyLbl.ZIndex = 8
 dmEmptyLbl.Parent = dmScroll
 
--- [3] DM 팝업
+-- [3] DM 팝업 (메뉴와 겹치지 않게 아래쪽 배치)
 local dmPopup = Instance.new("Frame")
 dmPopup.Name = "DmPersistentPopup"
 dmPopup.AnchorPoint = Vector2.new(0.5, 0)
-dmPopup.Position = UDim2.new(0.5, 0, 0, BAR_H + MENU_GAP + 6)
+dmPopup.Position = UDim2.new(0.5, 0, 0, BAR_H + MENU_GAP + getMenuHeight() + 8)
 dmPopup.Size = UDim2.fromOffset(math.min(340, getDockWidth()), 48)
 dmPopup.BackgroundColor3 = C_BLACK
 dmPopup.BorderSizePixel = 0
@@ -845,9 +845,8 @@ dmPopupBody.TextXAlignment = Enum.TextXAlignment.Left
 dmPopupBody.ZIndex = 31
 dmPopupBody.Parent = dmPopup
 
--- 로직 스크립트용 핸들/헬퍼 노출
 G.ValentineUI = {
-	Version = "1.0-UI",
+	Version = "1.1-UI",
 	Colors = {
 		BLACK = C_BLACK, PANEL = C_PANEL, BTN_HI = C_BTN_HI, DARK_GRAY = C_DARK_GRAY,
 		BORDER = C_BORDER, DANGER = C_DANGER, RED_PING = C_RED_PING, YELLOW = C_YELLOW,
@@ -860,7 +859,7 @@ G.ValentineUI = {
 	StyleText = styleText,
 	AddBorder = addBorder,
 	Refs = {
-		dockGui = gui, menuGui = menuGui, dock = dock, menuWindow = menuWindow,
+		dockGui = gui, menuGui = menuGui, dock = dock, menuWindow = menuWindow, menuStroke = menuStroke,
 		pingLbl = pingLbl, countMetricLbl = countMetricLbl, centerBtn = centerBtn, expandBtn = expandBtn,
 		hubFrame = hubFrame, hubPlayerBtn = hubPlayerBtn, hubSetBtn = hubSetBtn, hubChatBtn = hubChatBtn, hubSoonBtn = hubSoonBtn,
 		subHeader = subHeader, backToHubBtn = backToHubBtn, subTitleLbl = subTitleLbl,
