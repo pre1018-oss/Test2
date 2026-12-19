@@ -25,6 +25,9 @@ local C_MUTED = Color3.fromRGB(165, 165, 172)
 
 local VERSION_TEXT = "Valentine A3.05"
 local MICRO_DOUBLE_TAP_SEC = 0.32
+local BASE_FLOOR_Y = -115
+local BASE_FLOOR_THICKNESS = 2
+local BASE_FLOOR_SPAN = 4096
 
 local function safeFont(name, fallback)
 	local ok, f = pcall(function() return Enum.Font[name] end)
@@ -107,6 +110,7 @@ local savedLighting = nil
 local savedAtmospheres = {}
 local stepConn = nil
 local activeSliderKey = nil
+local baseFloorPart = nil
 local airPart = nil
 local fixedPlatformCenterY = nil
 local menuPos = UDim2.fromScale(0.66, 0.28)
@@ -243,6 +247,43 @@ local function getAirPlatformTransparency()
 		return 0.85 + (0.5 - 0.85) * (r / 0.3)
 	else
 		return 0.5 + (0.15 - 0.5) * ((r - 0.3) / 0.7)
+	end
+end
+
+local function ensureBaseFloor()
+	if isDestroyed then return nil end
+	if baseFloorPart and baseFloorPart.Parent then
+		pcall(function()
+			baseFloorPart.Size = Vector3.new(BASE_FLOOR_SPAN, BASE_FLOOR_THICKNESS, BASE_FLOOR_SPAN)
+			baseFloorPart.Position = Vector3.new(0, BASE_FLOOR_Y - (BASE_FLOOR_THICKNESS * 0.5), 0)
+			baseFloorPart.Anchored = true
+			baseFloorPart.CanCollide = true
+			baseFloorPart.CanTouch = false
+			baseFloorPart.CanQuery = false
+			baseFloorPart.Transparency = 1
+		end)
+		return baseFloorPart
+	end
+	if baseFloorPart then pcall(function() baseFloorPart:Destroy() end) end
+	local part = Instance.new("Part")
+	part.Name = "BaseFloorPart"
+	part.Size = Vector3.new(BASE_FLOOR_SPAN, BASE_FLOOR_THICKNESS, BASE_FLOOR_SPAN)
+	part.Position = Vector3.new(0, BASE_FLOOR_Y - (BASE_FLOOR_THICKNESS * 0.5), 0)
+	part.Anchored = true
+	part.CanCollide = true
+	part.CanTouch = false
+	part.CanQuery = false
+	part.Transparency = 1
+	part.Material = Enum.Material.SmoothPlastic
+	part.Parent = Workspace
+	baseFloorPart = part
+	return part
+end
+
+local function destroyBaseFloor()
+	if baseFloorPart then
+		pcall(function() baseFloorPart:Destroy() end)
+		baseFloorPart = nil
 	end
 end
 
@@ -1614,6 +1655,7 @@ resetAllFeatures = function()
 	hbSizeBox.Text = tostring(state.hitboxSize)
 	espDistInput.Text = tostring(state.espMaxDist)
 	espDistQuickBox.Text = tostring(state.espMaxDist)
+	ensureBaseFloor()
 	destroyAirPlatform() unguardAfkParts() restoreFullBrightNoFog() setPlayerListHidden(false)
 	setNoclipChar(false) restoreSavedParts() invalidateAllEspEntries()
 	local char = player.Character
@@ -1787,6 +1829,7 @@ local function bindCharacter(char)
 	table.clear(charConns)
 	table.clear(savedColl)
 	fixedPlatformCenterY = nil
+	ensureBaseFloor()
 	if not char then return end
 	local hum = char:WaitForChild("Humanoid", 10)
 	if state.noclip then setNoclipChar(true) end
@@ -1806,6 +1849,7 @@ track(player.CharacterAdded:Connect(function(char) task.spawn(bindCharacter, cha
 
 stepConn = track(RunService.Heartbeat:Connect(function(dt)
 	if isDestroyed then return end
+	if not baseFloorPart or not baseFloorPart.Parent then ensureBaseFloor() end
 	if state.fullBrightNoFog then applyFullBrightNoFog() end
 	if state.espCc or state.espOutlineEnabled then
 		espTimer = espTimer + dt
@@ -1823,6 +1867,7 @@ cleanup = function()
 	for k in pairs(state) do if type(state[k]) == "boolean" then state[k] = false end end
 	table.clear(selectedKeys)
 	table.clear(memoryEntries)
+	destroyBaseFloor()
 	destroyAirPlatform()
 	unguardAfkParts()
 	restoreFullBrightNoFog()
@@ -1843,6 +1888,7 @@ end
 
 track(player.AncestryChanged:Connect(function(_, parent) if not parent then cleanup() end end))
 
+ensureBaseFloor()
 syncPlayersToMemory()
 state.espCc = true
 applyViewMode()
